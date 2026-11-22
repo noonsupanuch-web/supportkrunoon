@@ -697,6 +697,7 @@
         const gData = groupData[gId] || {};
         const gClassDays = gData.classDays || new Set();
         const gAttendance = gData.attendance || {};
+        const gPayments = gData.payments || {};
         
         const stClassDaysThisMonth = Array.from(gClassDays).filter(ds => {
           const d = new Date(ds); return d.getFullYear() === currentYear && d.getMonth() === currentMonth;
@@ -710,7 +711,11 @@
            if (status === 'attended') attended++; 
            if (status === 'makeup') makeup++;
         });
-        return { ...st, attended, makeup, missed: stTotalClassDays - attended - makeup, totalClassDays: stTotalClassDays };
+
+        const paymentData = (gPayments[currentMonthKey] || {})[st.id] || { status: 'pending' };
+        const paymentStatus = paymentData.status;
+
+        return { ...st, attended, makeup, missed: stTotalClassDays - attended - makeup, totalClassDays: stTotalClassDays, paymentStatus };
       });
 
       // Admin Revenue Summary variables
@@ -1277,9 +1282,14 @@
                  {displayStudentStats.map(stat => (
                    <div key={!isAdmin ? stat.uniqueId : stat.id} className="bg-white p-4 md:p-6 rounded-[24px] shadow-sm border-[3px] border-rose-100 flex flex-col h-full hover:shadow-md transition">
                      <div className="font-bold text-gray-800 text-base md:text-xl mb-3 md:mb-4 flex justify-between items-center">
-                        <span className="truncate pr-2">
-                           {stat.name}
-                        </span>
+                        <div className="flex items-center gap-2 truncate pr-2">
+                           <span className="truncate">{stat.name}</span>
+                           {stat.paymentStatus === 'pending' ? (
+                              <span className="text-[10px] md:text-xs bg-red-50 text-red-600 px-2 py-1 rounded-lg border border-red-200 whitespace-nowrap shrink-0 shadow-sm font-bold">⏳ รอชำระ</span>
+                           ) : (
+                              <span className="text-[10px] md:text-xs bg-green-100 text-green-700 px-2 py-1 rounded-lg border border-green-300 whitespace-nowrap shrink-0 shadow-sm font-bold">✅ จ่ายแล้ว</span>
+                           )}
+                        </div>
                         <span className="shrink-0">{stat.missed===0 && stat.totalClassDays > 0 ?'🌟':''}</span>
                      </div>
                      <div className="bg-rose-50 rounded-xl p-3 mb-3 md:mb-4">
