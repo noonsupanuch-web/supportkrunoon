@@ -75,7 +75,8 @@
       DollarSign: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>,
       Download: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>,
       Settings: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>,
-      Users: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+      Users: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>,
+      ArrowRightLeft: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m16 3 4 4-4 4"></path><path d="M20 7H4"></path><path d="m8 21-4-4 4-4"></path><path d="M4 17h16"></path></svg>
     };
 
     // --- Custom Modal Components ---
@@ -119,6 +120,7 @@
       // Modals State
       const [alertState, setAlertState] = useState({ isOpen: false, message: '' });
       const [confirmState, setConfirmState] = useState({ isOpen: false, message: '', onConfirm: null });
+      const [moveModalState, setMoveModalState] = useState({ isOpen: false, student: null, targetGroupId: '', movePayment: true });
 
       const showAlert = (message) => setAlertState({ isOpen: true, message });
       const showConfirm = (message, onConfirm) => setConfirmState({ isOpen: true, message, onConfirm });
@@ -560,6 +562,105 @@
         });
       };
 
+      // เปิดหน้าต่างย้ายกลุ่ม/ย้ายเวลาเรียนเฉพาะเดือนปัจจุบัน
+      const openMoveStudentModal = (student) => {
+        if (!isAdmin) return;
+        const otherGroups = groups.filter(g => g.id !== activeGroupId);
+        if (otherGroups.length === 0) {
+          showAlert("กรุณาสร้างกลุ่มเรียนอื่น (เช่น กลุ่มบ่าย) ในส่วน 'จัดการกลุ่ม และตาราง' ก่อนทำการย้ายเวลาเรียนค่ะ");
+          return;
+        }
+        setMoveModalState({
+          isOpen: true,
+          student,
+          targetGroupId: otherGroups[0].id,
+          movePayment: true
+        });
+      };
+
+      // ยืนยันการย้ายนักเรียนไปยังกลุ่ม/เวลาเรียนใหม่ในเดือนปัจจุบัน
+      const handleConfirmMoveStudent = () => {
+        const { student, targetGroupId, movePayment } = moveModalState;
+        if (!student || !targetGroupId) return;
+
+        const destId = Number(targetGroupId);
+        const destGroupObj = groups.find(g => g.id === destId);
+
+        setGroupData(prev => {
+          const sourceGroup = prev[activeGroupId] || {};
+          const targetGroup = prev[destId] || {
+            monthlyStudents: {},
+            classDays: new Set(),
+            attendance: {},
+            payments: {},
+            classTime: '10.30 - 12.00 น.',
+            dayNotes: {}
+          };
+
+          // 1. ลบนักเรียนออกจากกลุ่มเดิม (เฉพาะเดือนปัจจุบัน)
+          const sourceMonthlyStudents = { ...(sourceGroup.monthlyStudents || {}) };
+          const sourceList = sourceMonthlyStudents[currentMonthKey] || [];
+          sourceMonthlyStudents[currentMonthKey] = sourceList.filter(s => s.id !== student.id);
+
+          // 2. เพิ่มนักเรียนเข้ากลุ่มใหม่ (เฉพาะเดือนปัจจุบัน) โดยสร้าง ID ใหม่ไม่ให้ชนกับเดือนอื่นในกลุ่มปลายทาง
+          const targetMonthlyStudents = { ...(targetGroup.monthlyStudents || {}) };
+          const targetList = targetMonthlyStudents[currentMonthKey] || [];
+          let maxId = 0;
+          Object.values(targetMonthlyStudents).forEach(list => {
+            (list || []).forEach(st => { if (st.id > maxId) maxId = st.id; });
+          });
+          const newStudentId = maxId + 1;
+          targetMonthlyStudents[currentMonthKey] = [
+            ...targetList,
+            { id: newStudentId, name: student.name, fee: student.fee || defaultFee }
+          ];
+
+          // 3. ย้ายข้อมูลการชำระเงินของเดือนปัจจุบันไปด้วย (ถ้าเลือกไว้)
+          const sourcePayments = { ...(sourceGroup.payments || {}) };
+          const targetPayments = { ...(targetGroup.payments || {}) };
+          if (movePayment && sourcePayments[currentMonthKey] && sourcePayments[currentMonthKey][student.id]) {
+            const sourceMonthPay = { ...sourcePayments[currentMonthKey] };
+            const movedPayRecord = sourceMonthPay[student.id];
+            delete sourceMonthPay[student.id];
+            sourcePayments[currentMonthKey] = sourceMonthPay;
+
+            const targetMonthPay = { ...(targetPayments[currentMonthKey] || {}) };
+            targetMonthPay[newStudentId] = movedPayRecord;
+            targetPayments[currentMonthKey] = targetMonthPay;
+          }
+
+          // 4. ล้างข้อมูลเช็คชื่อของนักเรียนคนนี้ในกลุ่มเดิม (เฉพาะวันที่อยู่ในเดือนปัจจุบันเท่านั้น)
+          const sourceAttendance = { ...(sourceGroup.attendance || {}) };
+          const monthPrefix = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-`;
+          for (const dateStr in sourceAttendance) {
+            if (dateStr.startsWith(monthPrefix)) {
+              const dayRec = { ...sourceAttendance[dateStr] };
+              delete dayRec[student.id];
+              delete dayRec[student.id + '_note'];
+              sourceAttendance[dateStr] = dayRec;
+            }
+          }
+
+          return {
+            ...prev,
+            [activeGroupId]: {
+              ...sourceGroup,
+              monthlyStudents: sourceMonthlyStudents,
+              payments: sourcePayments,
+              attendance: sourceAttendance
+            },
+            [destId]: {
+              ...targetGroup,
+              monthlyStudents: targetMonthlyStudents,
+              payments: targetPayments
+            }
+          };
+        });
+
+        setMoveModalState({ isOpen: false, student: null, targetGroupId: '', movePayment: true });
+        showAlert(`ย้ายน้อง ${student.name} ไปยัง "${destGroupObj?.name || 'กลุ่มใหม่'}" สำหรับเดือน${monthNames[currentMonth]} เรียบร้อยแล้วค่ะ`);
+      };
+
       const toggleClassDay = (dateStr) => {
         if (!isAdmin) return;
         const newClassDays = new Set(classDays);
@@ -579,7 +680,7 @@
         setGroups([...groups, { id: newId, name: newGroupName.trim() }]);
         setGroupData(prev => ({
           ...prev,
-          [newId]: { students: [], classDays: new Set(), attendance: {}, payments: {}, classTime: '10.30 - 12.00 น.', dayNotes: {} }
+          [newId]: { monthlyStudents: {}, classDays: new Set(), attendance: {}, payments: {}, classTime: '10.30 - 12.00 น.', dayNotes: {} }
         }));
         setNewGroupName('');
         setActiveGroupId(newId);
@@ -773,6 +874,77 @@
         <div className="min-h-screen p-2 md:p-4 lg:p-6 pb-24 max-w-[100vw] overflow-x-hidden">
           <AlertModal isOpen={alertState.isOpen} message={alertState.message} onClose={() => setAlertState({isOpen:false, message:''})} />
           <ConfirmModal isOpen={confirmState.isOpen} message={confirmState.message} onConfirm={confirmState.onConfirm} onCancel={() => setConfirmState({isOpen:false, message:'', onConfirm:null})} />
+
+          {/* Move Student Group/Time Modal */}
+          {moveModalState.isOpen && moveModalState.student && (
+            <div className="fixed inset-0 bg-black/50 z-[90] flex items-center justify-center p-4 backdrop-blur-sm">
+              <div className="bg-white rounded-3xl p-6 md:p-8 max-w-md w-full shadow-2xl animate-fade-in border-4 border-indigo-200">
+                <div className="flex items-center justify-center gap-2 mb-4">
+                  <div className="w-12 h-12 bg-indigo-100 rounded-full flex items-center justify-center border-2 border-indigo-300">
+                    <Icons.ArrowRightLeft className="text-indigo-600 w-6 h-6" />
+                  </div>
+                </div>
+                <h2 className="text-xl md:text-2xl font-bold text-center text-indigo-900 mb-2">ย้ายเวลาเรียน / ย้ายกลุ่ม</h2>
+                <p className="text-center text-sm md:text-base text-gray-600 font-bold mb-4">
+                  นักเรียน: <span className="text-indigo-700">{moveModalState.student.name}</span><br/>
+                  สำหรับเดือน{monthNames[currentMonth]} {currentYear + 543}
+                </p>
+
+                <div className="bg-gray-50 p-3 rounded-xl border border-gray-200 mb-4 text-xs md:text-sm">
+                  <span className="font-bold text-gray-500">กลุ่มเดิม: </span>
+                  <span className="font-bold text-gray-800">
+                    {groups.find(g => g.id === activeGroupId)?.name} ({classTime})
+                  </span>
+                </div>
+
+                <div className="mb-4">
+                  <label className="block text-sm font-bold text-indigo-900 mb-2">เลือกกลุ่ม / เวลาเรียนใหม่:</label>
+                  <select
+                    value={moveModalState.targetGroupId}
+                    onChange={e => setMoveModalState(prev => ({ ...prev, targetGroupId: Number(e.target.value) }))}
+                    className="w-full px-3 py-3 rounded-xl border-2 border-indigo-200 bg-white font-bold text-indigo-900 focus:border-indigo-500 focus:outline-none text-sm md:text-base"
+                  >
+                    {groups.filter(g => g.id !== activeGroupId).map(g => (
+                      <option key={g.id} value={g.id}>
+                        {g.name} ({(groupData[g.id]?.classTime) || '10.30 - 12.00 น.'})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <label className="flex items-center gap-2 bg-amber-50 p-3 rounded-xl border border-amber-200 mb-4 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={moveModalState.movePayment}
+                    onChange={e => setMoveModalState(prev => ({ ...prev, movePayment: e.target.checked }))}
+                    className="w-4 h-4 accent-indigo-600 rounded"
+                  />
+                  <span className="text-xs md:text-sm font-bold text-amber-900">ย้ายสถานะการชำระเงินของเดือนนี้ไปด้วย</span>
+                </label>
+
+                <p className="text-xs text-gray-500 text-center mb-5">
+                  * ประวัติการมาเรียนและการจ่ายเงินของเดือนก่อนๆ จะยังคงอยู่เหมือนเดิมค่ะ
+                </p>
+
+                <div className="flex gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setMoveModalState({ isOpen: false, student: null, targetGroupId: '', movePayment: true })}
+                    className="flex-1 py-3 rounded-xl bg-gray-100 hover:bg-gray-200 font-bold text-gray-700 transition"
+                  >
+                    ยกเลิก
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleConfirmMoveStudent}
+                    className="flex-1 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 font-bold text-white shadow-md transition"
+                  >
+                    ยืนยันการย้าย
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Login Modal */}
           {showLoginModal && (
@@ -1077,7 +1249,15 @@
                         <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
                           <span className="text-xs font-bold text-gray-500">ค่าเรียน:</span>
                           <input type="number" value={s.fee || defaultFee} onChange={e => updateStudentFee(s.id, Number(e.target.value))} className="w-16 md:w-20 px-1 md:px-2 py-1 text-xs md:text-sm border-2 rounded-lg text-center font-bold focus:outline-none focus:border-blue-400 bg-white" />
-                          <button onClick={()=>handleRemoveStudent(s.id)} className="text-red-500 p-1 bg-white rounded-lg border hover:bg-red-500 hover:text-white transition ml-1"><Icons.Trash2 className="w-4 h-4 md:w-5 md:h-5"/></button>
+                          <button
+                            onClick={() => openMoveStudentModal(s)}
+                            title="ย้ายเวลาเรียน/ย้ายกลุ่มสำหรับเดือนนี้"
+                            className="text-indigo-600 px-2 py-1 bg-white rounded-lg border border-indigo-200 hover:bg-indigo-500 hover:text-white transition flex items-center gap-1 text-xs font-bold"
+                          >
+                            <Icons.ArrowRightLeft className="w-3.5 h-3.5 md:w-4 md:h-4"/>
+                            <span>ย้ายเวลา</span>
+                          </button>
+                          <button onClick={()=>handleRemoveStudent(s.id)} className="text-red-500 p-1 bg-white rounded-lg border hover:bg-red-500 hover:text-white transition"><Icons.Trash2 className="w-4 h-4 md:w-5 md:h-5"/></button>
                         </div>
                       </div>
                     ))}
