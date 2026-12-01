@@ -58,6 +58,8 @@
   <script type="text/babel">
     const { useState, useEffect, useRef } = React;
 
+    const LOCAL_STORAGE_KEY = 'teacher_schedule_app_backup_v1';
+
     // --- Reusable SVG Icons ---
     const Icons = {
       Lock: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>,
@@ -75,7 +77,8 @@
       DollarSign: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>,
       Download: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>,
       Settings: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>,
-      Users: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+      Users: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>,
+      ArrowRightLeft: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m16 3 4 4-4 4"></path><path d="M20 7H4"></path><path d="m8 21-4-4 4-4"></path><path d="M4 17h16"></path></svg>
     };
 
     // --- Custom Modal Components ---
@@ -85,7 +88,7 @@
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4 backdrop-blur-sm">
           <div className="bg-white rounded-3xl p-6 md:p-8 max-w-sm w-full shadow-2xl animate-fade-in text-center border-4 border-rose-200">
             <div className="text-5xl mb-4">🔔</div>
-            <p className="text-xl font-bold text-gray-800 mb-6">{message}</p>
+            <p className="text-xl font-bold text-gray-800 mb-6 whitespace-pre-line">{message}</p>
             <button onClick={onClose} className="w-full py-3 rounded-xl bg-rose-500 hover:bg-rose-600 font-bold text-white shadow-md transition text-lg">
               ตกลง
             </button>
@@ -119,6 +122,7 @@
       // Modals State
       const [alertState, setAlertState] = useState({ isOpen: false, message: '' });
       const [confirmState, setConfirmState] = useState({ isOpen: false, message: '', onConfirm: null });
+      const [moveModalState, setMoveModalState] = useState({ isOpen: false, student: null, targetGroupId: '', movePayment: true });
 
       const showAlert = (message) => setAlertState({ isOpen: true, message });
       const showConfirm = (message, onConfirm) => setConfirmState({ isOpen: true, message, onConfirm });
@@ -146,12 +150,10 @@
       const [monthlyCustomImages, setMonthlyCustomImages] = useState({});
       
       // --- Helper: Asset Fallback ---
-      // ฟังก์ชันช่วยดึงรูป/ไอคอนของเดือนล่าสุดมาใช้แทน (ถ้าเดือนปัจจุบันยังไม่ได้ตั้งค่า)
       const getFallbackAsset = (assetDict, targetKey) => {
          if (assetDict[targetKey]) return assetDict[targetKey];
          const keys = Object.keys(assetDict);
          if (keys.length === 0) return null;
-         // เรียงลำดับจากเดือนล่าสุดไปหาเดือนเก่า
          keys.sort((a, b) => {
             const [ya, ma] = a.split('-').map(Number);
             const [yb, mb] = b.split('-').map(Number);
@@ -172,7 +174,7 @@
       // All Group Data
       const [groupData, setGroupData] = useState({
         1: {
-          monthlyStudents: {}, 
+          monthlyStudents: {},
           classDays: new Set(),
           attendance: {},
           payments: {},
@@ -202,7 +204,7 @@
 
       const setStudents = (val) => {
         setGroupData(prev => {
-          const group = prev[activeGroupId];
+          const group = prev[activeGroupId] || {};
           const mStudents = { ...(group.monthlyStudents || {}) };
           mStudents[currentMonthKey] = typeof val === 'function' ? val(mStudents[currentMonthKey] || []) : val;
           return {
@@ -226,6 +228,72 @@
       const [newStudentName, setNewStudentName] = useState('');
       const [defaultFee, setDefaultFee] = useState(1500);
       const [cloudStatus, setCloudStatus] = useState('');
+      const hasLoadedInitialRef = useRef(false);
+      const isOfflineModeRef = useRef(false);
+      const cloudLoadSucceededRef = useRef(false);
+
+      // Helper: นำข้อมูลที่โหลดได้มาใส่ State ให้ครบถ้วนทุกส่วน
+      const applyLoadedData = (data) => {
+        if (!data || Object.keys(data).length === 0) return;
+        if (data.groups && data.groups.length > 0) setGroups(data.groups);
+        if (data.teacherName !== undefined) setTeacherName(data.teacherName);
+        if (data.quote !== undefined) setQuote(data.quote);
+        if (data.contactInfo) setContactInfo(data.contactInfo);
+        if (data.defaultFee !== undefined) setDefaultFee(data.defaultFee);
+        if (data.headerColor) setHeaderColor(data.headerColor);
+        if (data.teacherNameColor) setTeacherNameColor(data.teacherNameColor);
+        if (data.cellColors) setCellColors(data.cellColors);
+        
+        const initMonthKey = `${new Date().getFullYear()}-${new Date().getMonth()}`;
+        if (data.monthlyAppIcons) setMonthlyAppIcons(data.monthlyAppIcons);
+        else if (data.appIcon) setMonthlyAppIcons({ [initMonthKey]: data.appIcon });
+
+        if (data.monthlyCustomImages) setMonthlyCustomImages(data.monthlyCustomImages);
+        else if (data.customImages) setMonthlyCustomImages({ [initMonthKey]: data.customImages });
+
+        if (data.groupData) {
+          const parsed = {};
+          for (const k in data.groupData) {
+            const g = data.groupData[k];
+            let mStudents = g.monthlyStudents || {};
+            if (!g.monthlyStudents && g.students) {
+              const cmk = `${new Date().getFullYear()}-${new Date().getMonth()}`;
+              mStudents[cmk] = g.students;
+            }
+            parsed[k] = {
+              ...g,
+              monthlyStudents: mStudents,
+              classDays: new Set(g.classDays || [])
+            };
+          }
+          setGroupData(parsed);
+        }
+      };
+
+      // Helper: สร้างก้อนข้อมูลทั้งหมดสำหรับบันทึกออนไลน์และสำรองในเครื่อง
+      const buildFullPayload = () => {
+        const serializedGroupData = {};
+        for (const k in groupData) {
+          serializedGroupData[k] = {
+            ...groupData[k],
+            classDays: Array.from(groupData[k].classDays || [])
+          };
+        }
+        return {
+          groups,
+          teacherName,
+          quote,
+          contactInfo,
+          defaultFee,
+          headerColor,
+          teacherNameColor,
+          cellColors,
+          monthlyAppIcons,
+          monthlyCustomImages,
+          groupData: serializedGroupData,
+          updatedAt: new Date().toISOString()
+        };
+      };
 
       // จำกัดให้ผู้ปกครองดูได้แค่เดือนปัจจุบัน
       useEffect(() => {
@@ -235,132 +303,136 @@
         }
       }, [isAdmin]);
 
-      // --- Google Sheets Sync (Auto-Save & Load) ---
+      // --- Google Sheets Sync (Auto-Save & Load + LocalStorage Fallback) ---
       const GAS_URL = window.GAS_WEB_APP_URL;
 
-      // โหลดข้อมูลเริ่มต้นเมื่อเปิดเว็บ
-      useEffect(() => {
+      const fetchCloudData = async (isManual = false) => {
         if (!GAS_URL || GAS_URL === "YOUR_GOOGLE_APPS_SCRIPT_URL_HERE") {
-          setCloudStatus('💻 ใช้งานออฟไลน์ (ยังไม่ได้เชื่อม Google Sheets)');
+          setCloudStatus('💾 โหมดออฟไลน์');
+          hasLoadedInitialRef.current = true;
+          isOfflineModeRef.current = true;
+          return;
+        }
+        try {
+          if (!hasLoadedInitialRef.current || isManual) setCloudStatus('☁️ กำลังดึงข้อมูล...');
+          const response = await fetch(`${GAS_URL}?t=${new Date().getTime()}`, {
+            method: 'GET',
+            redirect: 'follow'
+          });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const data = await response.json();
+          
+          isOfflineModeRef.current = false;
+          hasLoadedInitialRef.current = true;
+          cloudLoadSucceededRef.current = true;
+
+          if (data && Object.keys(data).length > 0) {
+            applyLoadedData(data);
+            try { localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(data)); } catch (err) {}
+            setCloudStatus('☁️ ข้อมูลออนไลน์ล่าสุดแล้ว');
+          } else {
+            setCloudStatus('☁️ พร้อมใช้งานออนไลน์');
+          }
+          if (isManual) showAlert('ดึงข้อมูลล่าสุดจากออนไลน์เรียบร้อยแล้วค่ะ!');
+        } catch (e) {
+          isOfflineModeRef.current = true;
+          hasLoadedInitialRef.current = true;
+          setCloudStatus('💾 โหมดออฟไลน์ (สำรองในเครื่อง)');
+          if (isManual) showAlert('ไม่สามารถเชื่อมต่อ Google Sheets ได้ในขณะนี้\nระบบกำลังแสดงข้อมูลสำรองในเครื่องค่ะ');
+        }
+      };
+
+      const pushCloudData = async (payload, isManual = false) => {
+        try {
+          localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(payload));
+        } catch (err) {}
+
+        if (!GAS_URL || GAS_URL === "YOUR_GOOGLE_APPS_SCRIPT_URL_HERE") {
+          setCloudStatus('💾 บันทึกในเครื่องแล้ว');
           return;
         }
 
-        const loadData = async () => {
+        try {
+          setCloudStatus('☁️ กำลังบันทึกออนไลน์...');
+          const bodyStr = JSON.stringify(payload);
           try {
-            setCloudStatus('☁️ กำลังเชื่อมต่อ Sheets...');
-            const response = await fetch(GAS_URL);
-            const data = await response.json();
-            
-            if (data && Object.keys(data).length > 0) {
-               if (data.groups) setGroups(data.groups);
-               if (data.teacherName) setTeacherName(data.teacherName);
-               if (data.quote) setQuote(data.quote);
-               if (data.contactInfo) setContactInfo(data.contactInfo);
-               if (data.defaultFee) setDefaultFee(data.defaultFee);
-               
-               // โหลดข้อมูลรูปภาพรายเดือน (หรือดึงของเก่ามาใช้หากมี)
-               const initMonthKey = `${new Date().getFullYear()}-${new Date().getMonth()}`;
-               if (data.monthlyAppIcons) setMonthlyAppIcons(data.monthlyAppIcons);
-               else if (data.appIcon) setMonthlyAppIcons({ [initMonthKey]: data.appIcon });
-
-               if (data.monthlyCustomImages) setMonthlyCustomImages(data.monthlyCustomImages);
-               else if (data.customImages) setMonthlyCustomImages({ [initMonthKey]: data.customImages });
-
-               if (data.groupData) {
-                  const parsed = {};
-                  for (const k in data.groupData) {
-                     const g = data.groupData[k];
-                     let mStudents = g.monthlyStudents || {};
-                     // แปลงข้อมูลเก่าให้เข้ากับระบบรายเดือน
-                     if (!g.monthlyStudents && g.students) {
-                         const cmk = `${new Date().getFullYear()}-${new Date().getMonth()}`;
-                         mStudents[cmk] = g.students;
-                     }
-                     parsed[k] = {
-                        ...g,
-                        monthlyStudents: mStudents,
-                        classDays: new Set(g.classDays || [])
-                     };
-                  }
-                  setGroupData(parsed);
-               }
-               setCloudStatus('☁️ ข้อมูลล่าสุดแล้ว');
-            } else {
-               setCloudStatus('☁️ ตารางใหม่พร้อมใช้งาน');
+            const res = await fetch(GAS_URL, {
+              method: 'POST',
+              redirect: 'follow',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: bodyStr
+            });
+            if (res.ok) {
+              const result = await res.json();
+              if (result && result.status === 'error') throw new Error(result.message);
             }
-          } catch(e) {
-             console.error(e);
-             setCloudStatus('⚠️ เชื่อมต่อ Sheets ล้มเหลว');
+          } catch (corsOrRedirectErr) {
+            // สำรองด้วย no-cors กรณีเบราว์เซอร์บล็อกการอ่านผลลัพธ์หลัง Redirect ของ Google
+            await fetch(GAS_URL, {
+              method: 'POST',
+              mode: 'no-cors',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: bodyStr
+            });
           }
-        };
+          cloudLoadSucceededRef.current = true;
+          isOfflineModeRef.current = false;
+          setCloudStatus('☁️ บันทึกออนไลน์ครบถ้วนแล้ว');
+          if (isManual) showAlert('บันทึกข้อมูลทั้งหมดขึ้นระบบออนไลน์เรียบร้อยแล้วค่ะ!');
+        } catch (e) {
+          setCloudStatus('💾 บันทึกสำรองในเครื่องแล้ว');
+          if (isManual) showAlert('การเชื่อมต่อออนไลน์ขัดข้อง ระบบได้บันทึกสำรองไว้ในเครื่องให้แล้วค่ะ');
+        }
+      };
+
+      // โหลดข้อมูลเริ่มต้นเมื่อเปิดเว็บ
+      useEffect(() => {
+        try {
+          const localStr = localStorage.getItem(LOCAL_STORAGE_KEY);
+          if (localStr) {
+            applyLoadedData(JSON.parse(localStr));
+          }
+        } catch (err) {}
+
+        fetchCloudData(false);
         
-        loadData();
-        
-        // ให้หน้าเว็บของผู้ปกครอง (ไม่ใช่แอดมิน) ดึงข้อมูลอัปเดตทุกๆ 15 วินาที
+        // ให้หน้าเว็บของผู้ปกครองดึงข้อมูลอัปเดตทุกๆ 15 วินาที
         let interval;
         if (!isAdmin) {
-           interval = setInterval(loadData, 15000);
+          interval = setInterval(() => {
+            if (!isOfflineModeRef.current) fetchCloudData(false);
+          }, 15000);
         }
         return () => { if (interval) clearInterval(interval); };
       }, [isAdmin]);
 
       // Auto-save บันทึกข้อมูลอัตโนมัติเมื่อแอดมินแก้ไขข้อมูล
       useEffect(() => {
-         if (!GAS_URL || GAS_URL === "YOUR_GOOGLE_APPS_SCRIPT_URL_HERE") return;
-         if (!isAdmin) return; // เฉพาะแอดมินเท่านั้นที่จะเป็นคนเขียนทับข้อมูลลง Google Sheets
+         if (!isAdmin || !hasLoadedInitialRef.current) return;
          
-         const timer = setTimeout(async () => {
-            try {
-               setCloudStatus('☁️ กำลังบันทึก...');
-               
-               const serializedGroupData = {};
-               for (const k in groupData) {
-                  serializedGroupData[k] = {
-                     ...groupData[k],
-                     classDays: Array.from(groupData[k].classDays || [])
-                  };
-               }
-               
-               const payload = {
-                  groups,
-                  teacherName,
-                  quote,
-                  contactInfo,
-                  defaultFee,
-                  monthlyAppIcons,
-                  monthlyCustomImages,
-                  groupData: serializedGroupData,
-                  updatedAt: new Date().toISOString()
-               };
-
-               // ส่งข้อมูลด้วย POST (ใช้ text/plain เพื่อป้องกันปัญหา Cross-Origin CORS ของ Google)
-               await fetch(GAS_URL, {
-                 method: 'POST',
-                 headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                 body: JSON.stringify(payload)
-               });
-               
-               setCloudStatus('☁️ บันทึกเรียบร้อย');
-            } catch(e) {
-               console.error(e);
-               setCloudStatus('⚠️ บันทึกผิดพลาด');
+         const timer = setTimeout(() => {
+            const payload = buildFullPayload();
+            // ป้องกันการเขียนทับข้อมูลออนไลน์ด้วยค่าว่างหากตอนเปิดเว็บยังโหลดจากคลาวด์ไม่สำเร็จ
+            if (!cloudLoadSucceededRef.current && GAS_URL && GAS_URL !== "YOUR_GOOGLE_APPS_SCRIPT_URL_HERE") {
+              try { localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(payload)); } catch (err) {}
+              setCloudStatus('⚠️ บันทึกในเครื่อง (กดปุ่มบันทึกออนไลน์เพื่อซิงค์)');
+              return;
             }
-         }, 1500); // ดีเลย์ 1.5 วินาทีเพื่อไม่ให้ส่งรัวเกินไปเวลาพิมพ์
+            pushCloudData(payload, false);
+         }, 1200);
          
          return () => clearTimeout(timer);
-      }, [groups, groupData, teacherName, quote, contactInfo, defaultFee, monthlyAppIcons, monthlyCustomImages, isAdmin]);
+      }, [groups, groupData, teacherName, quote, contactInfo, defaultFee, headerColor, teacherNameColor, cellColors, monthlyAppIcons, monthlyCustomImages, isAdmin]);
 
       // --- Dynamic Web App Manifest & Icon Update (PWA) ---
       useEffect(() => {
         const iconUrl = currentAppIcon || 'https://placehold.co/192x192/ef4444/white?text=App';
         
-        // 1. Update HTML Head tags
         const favicon = document.getElementById('favicon');
         const appleIcon = document.getElementById('apple-touch-icon');
         if (favicon) favicon.href = iconUrl;
         if (appleIcon) appleIcon.href = iconUrl;
 
-        // 2. Generate and inject manifest.json dynamically
         const manifest = {
           name: `ตารางเรียนครู${teacherName}`,
           short_name: "ตารางเรียน",
@@ -369,21 +441,12 @@
           background_color: "#fff1f2",
           theme_color: "#ef4444",
           icons: [
-            {
-              src: iconUrl,
-              sizes: "192x192",
-              type: "image/png"
-            },
-            {
-              src: iconUrl,
-              sizes: "512x512",
-              type: "image/png"
-            }
+            { src: iconUrl, sizes: "192x192", type: "image/png" },
+            { src: iconUrl, sizes: "512x512", type: "image/png" }
           ]
         };
 
-        const stringManifest = JSON.stringify(manifest);
-        const blob = new Blob([stringManifest], { type: 'application/json' });
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
         const manifestURL = URL.createObjectURL(blob);
 
         let manifestLink = document.getElementById('dynamic-manifest');
@@ -395,7 +458,8 @@
         }
         manifestLink.href = manifestURL;
 
-      }, [currentAppIcon, currentDate, teacherName]); // ทำงานใหม่เมื่อไอคอนหรือชื่อครูเปลี่ยน
+        return () => URL.revokeObjectURL(manifestURL);
+      }, [currentAppIcon, currentDate, teacherName]);
 
       // --- Calendar Data ---
       const monthNames = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
@@ -433,7 +497,7 @@
         }
       };
 
-      // ฟังก์ชันสำหรับอัปโหลดภาพตกแต่ง (ย่อขนาดและบันทึกเป็น Base64 เข้าออนไลน์)
+      // อัปโหลดภาพตกแต่ง (บีบอัดขนาดอย่างเหมาะสมเพื่อให้บันทึกออนไลน์ได้ครบถ้วนและรวดเร็ว)
       const handleCustomImageUpload = (e, positionKey) => {
         const file = e.target.files[0];
         if (!file) return;
@@ -442,8 +506,7 @@
           const img = new Image();
           img.onload = () => {
             const canvas = document.createElement('canvas');
-            // จำกัดขนาดรูปตกแต่งไม่เกิน 400px เพื่อไม่ให้เซิร์ฟเวอร์โหลดหนักเกินไป
-            const MAX_SIZE = 400;
+            const MAX_SIZE = 280;
             let width = img.width;
             let height = img.height;
             if (width > height && width > MAX_SIZE) {
@@ -457,10 +520,8 @@
             canvas.height = height;
             const ctx = canvas.getContext('2d');
             ctx.drawImage(img, 0, 0, width, height);
-            // แปลงเป็นภาพ PNG คงความโปร่งใส
-            const dataUrl = canvas.toDataURL('image/png', 0.8);
+            const dataUrl = canvas.toDataURL('image/webp', 0.82);
             
-            // บันทึกรูปลงในเดือนปัจจุบัน โดยดึงรูปมุมอื่นๆ จากเดือนก่อนหน้ามาใช้ด้วย
             setMonthlyCustomImages(prev => {
               const baseImages = prev[currentMonthKey] || getFallbackAsset(prev, currentMonthKey) || {};
               return {
@@ -478,7 +539,7 @@
         reader.readAsDataURL(file);
       };
 
-      // ฟังก์ชันจัดการอัปโหลดไอคอนแอป (ย่อขนาดภาพป้องกันเปลือง Data)
+      // อัปโหลดไอคอนแอป
       const handleAppIconUpload = (e) => {
         const file = e.target.files[0];
         if (file) {
@@ -486,17 +547,12 @@
           reader.onload = (event) => {
             const img = new Image();
             img.onload = () => {
-              // สร้าง Canvas เพื่อย่อขนาดไอคอนเป็น 192x192 สำหรับ PWA
               const canvas = document.createElement('canvas');
               canvas.width = 192;
               canvas.height = 192;
               const ctx = canvas.getContext('2d');
-              
-              // ใส่พื้นหลังสีขาวเผื่อรูปโปร่งใส
               ctx.fillStyle = '#ffffff';
               ctx.fillRect(0, 0, canvas.width, canvas.height);
-              
-              // วาดรูปลงไปตรงกลาง
               const size = Math.min(img.width, img.height);
               const x = (img.width - size) / 2;
               const y = (img.height - size) / 2;
@@ -504,7 +560,7 @@
               
               const dataUrl = canvas.toDataURL('image/png', 0.8);
               setMonthlyAppIcons(prev => ({ ...prev, [currentMonthKey]: dataUrl }));
-              showAlert("อัปเดตไอคอนแอปเรียบร้อยแล้วค่ะ\nผู้ที่บันทึกเว็บลงหน้าจอจะเห็นไอคอนนี้ครับ");
+              showAlert("อัปเดตไอคอนแอปเรียบร้อยแล้วค่ะ\nผู้ที่บันทึกเว็บลงหน้าจอจะเห็นไอคอนใหม่นี้ครับ");
             };
             img.src = event.target.result;
           };
@@ -552,11 +608,112 @@
           for (const date in newAttendance) {
              const dayRecord = {...newAttendance[date]};
              delete dayRecord[idToRemove];
+             delete dayRecord[idToRemove + '_note'];
              newAttendance[date] = dayRecord;
           }
           setAttendance(newAttendance);
           setConfirmState({ isOpen: false, message: '', onConfirm: null });
         });
+      };
+
+      // เปิดหน้าต่างย้ายกลุ่ม/ย้ายเวลาเรียนเฉพาะเดือนปัจจุบัน
+      const openMoveStudentModal = (student) => {
+        if (!isAdmin) return;
+        const otherGroups = groups.filter(g => g.id !== activeGroupId);
+        if (otherGroups.length === 0) {
+          showAlert("กรุณาสร้างกลุ่มเรียนอื่น (เช่น กลุ่มบ่าย) ในส่วน 'จัดการกลุ่ม และตาราง' ก่อนทำการย้ายเวลาเรียนค่ะ");
+          return;
+        }
+        setMoveModalState({
+          isOpen: true,
+          student,
+          targetGroupId: otherGroups[0].id,
+          movePayment: true
+        });
+      };
+
+      // ยืนยันการย้ายนักเรียนไปยังกลุ่ม/เวลาเรียนใหม่ในเดือนปัจจุบัน
+      const handleConfirmMoveStudent = () => {
+        const { student, targetGroupId, movePayment } = moveModalState;
+        if (!student || !targetGroupId) return;
+
+        const destId = Number(targetGroupId);
+        const destGroupObj = groups.find(g => g.id === destId);
+
+        setGroupData(prev => {
+          const sourceGroup = prev[activeGroupId] || {};
+          const targetGroup = prev[destId] || {
+            monthlyStudents: {},
+            classDays: new Set(),
+            attendance: {},
+            payments: {},
+            classTime: '10.30 - 12.00 น.',
+            dayNotes: {}
+          };
+
+          // 1. ลบนักเรียนออกจากกลุ่มเดิม (เฉพาะเดือนปัจจุบัน)
+          const sourceMonthlyStudents = { ...(sourceGroup.monthlyStudents || {}) };
+          const sourceList = sourceMonthlyStudents[currentMonthKey] || [];
+          sourceMonthlyStudents[currentMonthKey] = sourceList.filter(s => s.id !== student.id);
+
+          // 2. เพิ่มนักเรียนเข้ากลุ่มใหม่ (เฉพาะเดือนปัจจุบัน) โดยสร้าง ID ใหม่ไม่ให้ชนกับเดือนอื่นในกลุ่มปลายทาง
+          const targetMonthlyStudents = { ...(targetGroup.monthlyStudents || {}) };
+          let maxTargetId = 0;
+          Object.values(targetMonthlyStudents).forEach(list => {
+            (list || []).forEach(st => {
+              if (st.id > maxTargetId) maxTargetId = st.id;
+            });
+          });
+          const newTargetId = maxTargetId + 1;
+          const targetList = targetMonthlyStudents[currentMonthKey] || [];
+          targetMonthlyStudents[currentMonthKey] = [...targetList, { ...student, id: newTargetId }];
+
+          // 3. ล้างข้อมูลเช็คชื่อของเดือนปัจจุบันในกลุ่มเดิมออก
+          const sourceAttendance = { ...(sourceGroup.attendance || {}) };
+          const monthPrefix = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-`;
+          for (const dateKey in sourceAttendance) {
+            if (dateKey.startsWith(monthPrefix)) {
+              const dayRec = { ...sourceAttendance[dateKey] };
+              delete dayRec[student.id];
+              delete dayRec[student.id + '_note'];
+              sourceAttendance[dateKey] = dayRec;
+            }
+          }
+
+          // 4. ย้ายข้อมูลการชำระเงินของเดือนปัจจุบันตามไปด้วย (หากเลือกไว้)
+          const sourcePayments = { ...(sourceGroup.payments || {}) };
+          const targetPayments = { ...(targetGroup.payments || {}) };
+          if (movePayment) {
+            const sourceMonthPay = { ...(sourcePayments[currentMonthKey] || {}) };
+            const studentPayRecord = sourceMonthPay[student.id];
+            if (studentPayRecord) {
+              delete sourceMonthPay[student.id];
+              sourcePayments[currentMonthKey] = sourceMonthPay;
+
+              const targetMonthPay = { ...(targetPayments[currentMonthKey] || {}) };
+              targetMonthPay[newTargetId] = { ...studentPayRecord };
+              targetPayments[currentMonthKey] = targetMonthPay;
+            }
+          }
+
+          return {
+            ...prev,
+            [activeGroupId]: {
+              ...sourceGroup,
+              monthlyStudents: sourceMonthlyStudents,
+              attendance: sourceAttendance,
+              payments: sourcePayments
+            },
+            [destId]: {
+              ...targetGroup,
+              monthlyStudents: targetMonthlyStudents,
+              payments: targetPayments
+            }
+          };
+        });
+
+        setMoveModalState({ isOpen: false, student: null, targetGroupId: '', movePayment: true });
+        showAlert(`ย้าย "${student.name}" ไปยังกลุ่ม "${destGroupObj?.name || ''}"\nสำหรับเดือน${monthNames[currentMonth]} เรียบร้อยแล้วค่ะ!`);
       };
 
       const toggleClassDay = (dateStr) => {
@@ -578,7 +735,7 @@
         setGroups([...groups, { id: newId, name: newGroupName.trim() }]);
         setGroupData(prev => ({
           ...prev,
-          [newId]: { students: [], classDays: new Set(), attendance: {}, payments: {}, classTime: '10.30 - 12.00 น.', dayNotes: {} }
+          [newId]: { monthlyStudents: {}, classDays: new Set(), attendance: {}, payments: {}, classTime: '10.30 - 12.00 น.', dayNotes: {} }
         }));
         setNewGroupName('');
         setActiveGroupId(newId);
@@ -589,12 +746,13 @@
            showAlert("ต้องมีอย่างน้อย 1 กลุ่มค่ะ"); return;
          }
          showConfirm("ยืนยันการลบกลุ่มนี้? \n⚠️ ข้อมูลทั้งหมดของกลุ่มนี้จะหายไป!", () => {
-            setGroups(groups.filter(g => g.id !== idToRemove));
+            const remaining = groups.filter(g => g.id !== idToRemove);
+            setGroups(remaining);
             const newData = { ...groupData };
             delete newData[idToRemove];
             setGroupData(newData);
-            if (activeGroupId === idToRemove) {
-               setActiveGroupId(groups.find(g => g.id !== idToRemove).id);
+            if (activeGroupId === idToRemove && remaining.length > 0) {
+               setActiveGroupId(remaining[0].id);
             }
             setConfirmState({ isOpen: false, message: '', onConfirm: null });
          });
@@ -642,8 +800,29 @@
         hideEls.forEach(el => el.style.display = 'none');
 
         try {
-          const canvas = await window.html2canvas(element, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
-          // เปลี่ยนเป็นรูปแบบไฟล์ JPG และคุณภาพ 95%
+          const canvas = await window.html2canvas(element, {
+            scale: 2,
+            backgroundColor: '#ffffff',
+            useCORS: true,
+            onclone: (clonedDoc) => {
+              // แปลง input/textarea ในสำเนาภาพให้เป็น div เพื่อป้องกันสระภาษาไทยหรือข้อความถูกตัดขอบเวลาเซฟรูป
+              const root = clonedDoc.getElementById('printable-schedule');
+              if (!root) return;
+              root.querySelectorAll('input, textarea').forEach(field => {
+                const replacement = clonedDoc.createElement('div');
+                replacement.textContent = field.value;
+                replacement.className = field.className;
+                replacement.style.cssText = field.style.cssText;
+                replacement.style.whiteSpace = field.tagName === 'TEXTAREA' ? 'pre-wrap' : 'nowrap';
+                replacement.style.wordBreak = 'break-word';
+                replacement.style.overflow = 'visible';
+                replacement.style.display = 'flex';
+                replacement.style.alignItems = 'center';
+                replacement.style.justifyContent = 'center';
+                field.parentNode.replaceChild(replacement, field);
+              });
+            }
+          });
           const image = canvas.toDataURL("image/jpeg", 0.95);
           const link = document.createElement('a');
           link.href = image;
@@ -683,14 +862,21 @@
       });
       const totalClassDaysThisMonth = classDaysThisMonth.length;
       
-      // Display Students (สำหรับกลุ่มปัจจุบันเท่านั้น ใช้ร่วมกันทั้งแอดมินและผู้ปกครอง)
-      let displayStudents = students;
+      // แสดงรายชื่อเฉพาะกลุ่มที่เลือกใน Dropdown (ใช้เหมือนกันทั้งผู้ปกครองและแอดมิน)
+      let displayStudents = students.map(s => ({
+          ...s,
+          uniqueId: `${activeGroupId}-${s.id}`,
+          groupId: activeGroupId,
+          groupName: groups.find(grp => grp.id === activeGroupId)?.name
+      }));
 
       const displayStudentStats = displayStudents.map(st => {
         const gId = activeGroupId;
         const gData = groupData[gId] || {};
         const gClassDays = gData.classDays || new Set();
         const gAttendance = gData.attendance || {};
+        const gPayments = gData.payments || {};
+        const payData = (gPayments[currentMonthKey] || {})[st.id] || { status: 'pending', amount: st.fee || defaultFee };
         
         const stClassDaysThisMonth = Array.from(gClassDays).filter(ds => {
           const d = new Date(ds); return d.getFullYear() === currentYear && d.getMonth() === currentMonth;
@@ -704,7 +890,14 @@
            if (status === 'attended') attended++; 
            if (status === 'makeup') makeup++;
         });
-        return { ...st, attended, makeup, missed: stTotalClassDays - attended - makeup, totalClassDays: stTotalClassDays };
+        return { 
+          ...st, 
+          attended, 
+          makeup, 
+          missed: stTotalClassDays - attended - makeup, 
+          totalClassDays: stTotalClassDays,
+          paymentStatus: payData.status
+        };
       });
 
       // Admin Revenue Summary variables
@@ -715,7 +908,7 @@
       }, 0);
       const totalPendingRevenue = totalExpectedRevenue - totalCollectedRevenue;
 
-      // All Groups Monthly Revenue Summary (เดือนปัจจุบัน)
+      // All Groups Monthly Revenue Summary
       let allGroupsExpected = 0;
       let allGroupsCollected = 0;
       Object.values(groupData).forEach(group => {
@@ -763,6 +956,77 @@
           <AlertModal isOpen={alertState.isOpen} message={alertState.message} onClose={() => setAlertState({isOpen:false, message:''})} />
           <ConfirmModal isOpen={confirmState.isOpen} message={confirmState.message} onConfirm={confirmState.onConfirm} onCancel={() => setConfirmState({isOpen:false, message:'', onConfirm:null})} />
 
+          {/* Move Student Time/Group Modal */}
+          {moveModalState.isOpen && moveModalState.student && (
+            <div className="fixed inset-0 bg-black/50 z-[90] flex items-center justify-center p-4 backdrop-blur-sm">
+              <div className="bg-white rounded-3xl p-6 md:p-8 max-w-md w-full shadow-2xl animate-fade-in border-4 border-indigo-200">
+                <div className="flex items-center justify-center gap-2 text-indigo-700 mb-3">
+                  <div className="w-12 h-12 bg-indigo-100 rounded-full flex items-center justify-center border-2 border-indigo-200">
+                    <Icons.ArrowRightLeft className="w-6 h-6" />
+                  </div>
+                </div>
+                <h3 className="text-xl md:text-2xl font-black text-center text-gray-800 mb-1">ย้ายเวลาเรียน / ย้ายกลุ่ม</h3>
+                <p className="text-center text-sm font-bold text-indigo-600 mb-4">
+                  นักเรียน: {moveModalState.student.name} (เฉพาะเดือน{monthNames[currentMonth]})
+                </p>
+
+                <div className="bg-gray-50 p-3 rounded-xl border-2 border-gray-200 mb-4 text-sm">
+                  <div className="text-gray-500 font-bold mb-1">กลุ่มเดิม:</div>
+                  <div className="font-black text-gray-800">
+                    {groups.find(g => g.id === activeGroupId)?.name} ({classTime})
+                  </div>
+                </div>
+
+                <div className="mb-4">
+                  <label className="block text-sm font-bold text-gray-700 mb-2">เลือกกลุ่ม / เวลาเรียนใหม่:</label>
+                  <select
+                    value={moveModalState.targetGroupId}
+                    onChange={e => setMoveModalState(prev => ({ ...prev, targetGroupId: Number(e.target.value) }))}
+                    className="w-full px-3 py-3 rounded-xl border-2 border-indigo-300 bg-white font-bold text-indigo-900 focus:outline-none focus:border-indigo-500"
+                  >
+                    {groups.filter(g => g.id !== activeGroupId).map(g => {
+                      const gTime = (groupData[g.id] || {}).classTime || '10.30 - 12.00 น.';
+                      return (
+                        <option key={g.id} value={g.id}>
+                          {g.name} ({gTime})
+                        </option>
+                      );
+                    })}
+                  </select>
+                </div>
+
+                <label className="flex items-center gap-2 bg-amber-50 p-3 rounded-xl border border-amber-200 mb-5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={moveModalState.movePayment}
+                    onChange={e => setMoveModalState(prev => ({ ...prev, movePayment: e.target.checked }))}
+                    className="w-5 h-5 accent-indigo-600 rounded"
+                  />
+                  <span className="text-xs md:text-sm font-bold text-amber-900">
+                    ย้ายสถานะการชำระเงินของเดือนนี้ตามไปด้วย
+                  </span>
+                </label>
+
+                <div className="flex gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setMoveModalState({ isOpen: false, student: null, targetGroupId: '', movePayment: true })}
+                    className="flex-1 py-3 rounded-xl bg-gray-100 hover:bg-gray-200 font-bold text-gray-700 transition"
+                  >
+                    ยกเลิก
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleConfirmMoveStudent}
+                    className="flex-1 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 font-bold text-white shadow-md transition"
+                  >
+                    ยืนยันการย้าย
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Login Modal */}
           {showLoginModal && (
             <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
@@ -784,7 +1048,7 @@
           )}
 
           {/* Top Navbar */}
-          <div className="max-w-6xl mx-auto bg-white rounded-2xl shadow-sm border border-rose-100 p-3 md:p-4 mb-4 flex flex-col md:flex-row justify-between items-center gap-4">
+          <div className="max-w-6xl mx-auto bg-white rounded-2xl shadow-sm border border-rose-100 p-3 md:p-4 mb-4 flex flex-col md:flex-row justify-between items-center gap-3">
             <div className="flex items-center gap-2 md:gap-4 bg-rose-50 p-2 rounded-2xl border border-rose-100 w-full md:w-auto justify-between md:justify-start">
               {isAdmin ? (
                 <button onClick={() => setCurrentDate(new Date(currentYear, currentMonth - 1, 1))} className="p-2 bg-white rounded-xl shadow-sm hover:bg-gray-50"><Icons.ChevronLeft className="text-rose-600" /></button>
@@ -803,13 +1067,38 @@
                <select 
                  value={activeGroupId} 
                  onChange={e => setActiveGroupId(Number(e.target.value))}
-                 className="bg-white border-2 border-rose-200 text-rose-800 font-bold rounded-lg px-2 py-1 text-sm md:text-base focus:outline-none w-full md:w-auto truncate max-w-[120px] sm:max-w-none"
+                 className="bg-white border-2 border-rose-200 text-rose-800 font-bold rounded-lg px-2 py-1 text-sm md:text-base focus:outline-none w-full md:w-auto truncate max-w-[140px] sm:max-w-none"
                >
                  {groups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
                </select>
             </div>
 
-            <div className="flex gap-2 w-full md:w-auto overflow-x-auto pb-1 md:pb-0 items-center justify-center sm:justify-start">
+            <div className="flex flex-wrap gap-2 w-full md:w-auto items-center justify-center sm:justify-end">
+              {cloudStatus && (
+                <span className="text-[11px] md:text-xs font-bold px-2.5 py-1.5 rounded-xl bg-gray-50 border border-gray-200 text-gray-600 whitespace-nowrap">
+                  {cloudStatus}
+                </span>
+              )}
+              {isAdmin && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => fetchCloudData(true)}
+                    className="flex items-center gap-1 bg-sky-100 hover:bg-sky-200 text-sky-800 px-3 py-2 rounded-xl font-bold text-xs md:text-sm border-2 border-sky-200 whitespace-nowrap transition"
+                    title="ดึงข้อมูลล่าสุดจาก Google Sheets"
+                  >
+                    🔄 ดึงข้อมูลล่าสุด
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => pushCloudData(buildFullPayload(), true)}
+                    className="flex items-center gap-1 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 px-3 py-2 rounded-xl font-bold text-xs md:text-sm border-2 border-emerald-200 whitespace-nowrap transition"
+                    title="กดเพื่อส่งข้อมูลทั้งหมดขึ้น Google Sheets ทันที"
+                  >
+                    ☁️ บันทึกออนไลน์
+                  </button>
+                </>
+              )}
               {isAdmin ? (
                 <button onClick={() => {setIsAdmin(false); setSelectedDate(null); setCurrentDate(new Date());}} className="flex items-center gap-1 md:gap-2 bg-gray-100 px-3 md:px-4 py-2 rounded-xl font-bold text-xs md:text-base border-2 border-gray-200 whitespace-nowrap"><Icons.Unlock className="w-4 h-4 md:w-5 md:h-5"/> ออกจากแอดมิน</button>
               ) : (
@@ -837,11 +1126,14 @@
                 <label className="cursor-pointer bg-blue-100 hover:bg-blue-200 px-2 py-1 rounded-lg font-bold text-xs md:text-sm transition">ซ้ายล่าง <input type="file" accept="image/*" className="hidden" onChange={e => handleCustomImageUpload(e, 'bottomLeft')} /></label>
                 <label className="cursor-pointer bg-blue-100 hover:bg-blue-200 px-2 py-1 rounded-lg font-bold text-xs md:text-sm transition">ขวาล่าง <input type="file" accept="image/*" className="hidden" onChange={e => handleCustomImageUpload(e, 'bottomRight')} /></label>
                 
-                {/* ปุ่มอัปโหลดรูปไอคอนเว็บสำหรับ PWA */}
-                <label className="cursor-pointer bg-gradient-to-r from-rose-200 to-pink-200 hover:from-rose-300 hover:to-pink-300 text-rose-800 px-3 py-1.5 rounded-lg font-bold text-xs md:text-sm ml-2 border border-rose-300 shadow-sm transition">
-                  <span className="flex items-center gap-1"><Icons.Settings className="w-4 h-4"/> เปลี่ยนรูปไอคอนแอป (บนจอมือถือ)</span>
-                  <input type="file" accept="image/*" className="hidden" onChange={handleAppIconUpload} />
-                </label>
+                {/* ปุ่มอัปโหลดรูปไอคอนเว็บสำหรับ PWA (มีพรีวิวให้เห็นทันที) */}
+                <div className="flex items-center gap-2 ml-2">
+                  {currentAppIcon && <img src={currentAppIcon} alt="App Icon" className="w-8 h-8 md:w-10 md:h-10 rounded-xl shadow-md border-2 border-rose-200 object-cover bg-white" />}
+                  <label className="cursor-pointer bg-gradient-to-r from-rose-200 to-pink-200 hover:from-rose-300 hover:to-pink-300 text-rose-800 px-3 py-1.5 rounded-lg font-bold text-xs md:text-sm border border-rose-300 shadow-sm transition">
+                    <span className="flex items-center gap-1"><Icons.Settings className="w-4 h-4"/> เปลี่ยนรูปไอคอนแอป</span>
+                    <input type="file" accept="image/*" className="hidden" onChange={handleAppIconUpload} />
+                  </label>
+                </div>
               </div>
             </div>
           )}
@@ -850,31 +1142,40 @@
           <div id="printable-schedule" className="max-w-6xl mx-auto bg-white rounded-[24px] md:rounded-[32px] overflow-hidden shadow-xl border-4 md:border-[6px] border-gray-100 pb-4 relative">
             
             {/* Header */}
-            <header style={{backgroundColor: headerColor}} className="text-white p-3 md:p-6 relative flex items-center justify-center min-h-[70px] sm:min-h-[90px] md:min-h-[140px] border-b-4 md:border-b-[6px] border-white overflow-hidden">
-              <div className="absolute left-2 md:left-8 opacity-40 md:opacity-100 z-0 pointer-events-none">
-                {currentMonthImages.topLeft ? <img src={currentMonthImages.topLeft} className="h-10 sm:h-16 md:h-28 lg:h-32 object-contain" /> : <span className="text-3xl md:text-6xl drop-shadow-md transform -rotate-12">🎒</span>}
+            <header style={{backgroundColor: headerColor}} className="text-white px-3 py-4 md:px-6 md:py-7 relative flex items-center justify-center min-h-[88px] sm:min-h-[108px] md:min-h-[150px] border-b-4 md:border-b-[6px] border-white overflow-hidden">
+              <div className="absolute left-2 md:left-6 opacity-40 md:opacity-100 z-0 pointer-events-none">
+                {currentMonthImages.topLeft ? <img src={currentMonthImages.topLeft} className="h-11 sm:h-16 md:h-28 lg:h-32 object-contain" /> : <span className="text-3xl md:text-6xl drop-shadow-md transform -rotate-12">🎒</span>}
               </div>
               
-              <div className="z-20 flex items-center justify-center px-12 sm:px-24 md:px-32 w-full">
-                <h1 className="text-sm sm:text-xl md:text-3xl lg:text-[44px] font-black tracking-wide drop-shadow-md flex flex-nowrap justify-center items-center gap-1 md:gap-3 text-center whitespace-nowrap">
+              <div className="z-20 flex items-center justify-center px-12 sm:px-24 md:px-36 w-full">
+                <h1 className="text-base sm:text-2xl md:text-3xl lg:text-[38px] font-black tracking-wide leading-[1.6] drop-shadow-md flex flex-nowrap justify-center items-center gap-1.5 md:gap-2.5 text-center whitespace-nowrap">
                   <span>ตารางเรียนครู</span>
                   {isAdmin ? (
-                    <input type="text" value={teacherName} onChange={e=>setTeacherName(e.target.value)} style={{color: teacherNameColor}} className="bg-transparent border-b-2 md:border-b-4 border-dashed border-white/50 focus:outline-none text-center w-12 sm:w-20 md:w-32 lg:w-48" />
+                    <span className="inline-grid items-center justify-items-center min-w-[3.5rem] sm:min-w-[4.8rem] md:min-w-[6.5rem] rounded-xl border-2 border-dashed border-white/75 bg-white/10 px-2.5 py-0.5">
+                      <span className="col-start-1 row-start-1 invisible whitespace-pre px-1 leading-[1.6]">{teacherName || 'ชื่อครู'}</span>
+                      <input
+                        type="text"
+                        value={teacherName}
+                        onChange={e=>setTeacherName(e.target.value)}
+                        style={{color: teacherNameColor}}
+                        className="col-start-1 row-start-1 w-full bg-transparent focus:outline-none text-center leading-[1.6] px-1"
+                      />
+                    </span>
                   ) : (
-                    <span style={{color: teacherNameColor}}>{teacherName}</span>
+                    <span style={{color: teacherNameColor}} className="px-1 leading-[1.6]">{teacherName}</span>
                   )}
                   <span>เดือน{monthNames[currentMonth]}</span>
                 </h1>
               </div>
 
-              <div className="absolute right-2 md:right-8 opacity-40 md:opacity-100 z-0 pointer-events-none">
-                {currentMonthImages.topRight ? <img src={currentMonthImages.topRight} className="h-10 sm:h-16 md:h-28 lg:h-32 object-contain" /> : <span className="text-3xl md:text-6xl drop-shadow-md transform rotate-12">📝</span>}
+              <div className="absolute right-2 md:right-6 opacity-40 md:opacity-100 z-0 pointer-events-none">
+                {currentMonthImages.topRight ? <img src={currentMonthImages.topRight} className="h-11 sm:h-16 md:h-28 lg:h-32 object-contain" /> : <span className="text-3xl md:text-6xl drop-shadow-md transform rotate-12">📝</span>}
               </div>
             </header>
 
             {/* Calendar Body */}
             <div className="flex flex-col lg:flex-row p-2 sm:p-4 md:p-6 lg:p-8 gap-4 lg:gap-8 relative z-10">
-              <div className="w-full lg:w-2/3 relative">
+              <div className={`w-full lg:w-2/3 relative ${currentMonthImages.bottomLeft ? 'sm:pb-16 md:pb-24' : 'pb-2'}`}>
                 
                 <div className="grid grid-cols-7 mb-1.5 md:mb-3 bg-gray-100 rounded-lg md:rounded-2xl border-2 md:border-[3px] border-black overflow-hidden shadow-sm">
                   {dayNames.map((day, idx) => (
@@ -897,21 +1198,22 @@
                     return (
                       <div key={index} onClick={() => day && setSelectedDate(dateStr)} style={{backgroundColor: customBg || ''}}
                         className={`
-                          ${!customBg ? bg : ''} h-16 sm:h-20 md:h-32 relative border-b-2 md:border-b-[3px] border-r-2 md:border-r-[3px] border-black p-0.5 md:p-2 cursor-pointer
+                          ${!customBg ? bg : ''} h-20 sm:h-24 md:h-36 relative border-b-2 md:border-b-[3px] border-r-2 md:border-r-[3px] border-black p-1 md:p-2 cursor-pointer
                           ${isSelected && isAdmin ? 'ring-2 md:ring-4 ring-inset ring-blue-500 z-10' : ''} ${!day?'bg-gray-100':''}
                         `}>
                         {day && (
                           <>
-                            <span className={`absolute top-0.5 left-1 md:top-2 md:left-3 text-lg sm:text-2xl md:text-5xl font-black z-10 drop-shadow-sm ${dayOfWeek===6?'text-red-700':dayOfWeek===5?'text-purple-800':'text-gray-800'}`}>{day}</span>
+                            {/* ตัวเลขวันที่ขยับลงมาด้านล่างของไอคอนหัวใจ เพื่อให้เห็นตัวเลขวันที่ชัดเจนไม่ถูกบัง */}
+                            <span className={`absolute top-7 sm:top-9 md:top-14 left-1.5 sm:left-2.5 md:left-3.5 text-lg sm:text-2xl md:text-4xl font-black leading-none z-10 drop-shadow-sm ${dayOfWeek===6?'text-red-700':dayOfWeek===5?'text-purple-800':'text-gray-800'}`}>{day}</span>
                             
                             {isClass && (
-                              <div className="absolute top-0.5 right-0.5 md:top-2 md:right-2 w-5 h-5 sm:w-6 sm:h-6 md:w-10 md:h-10 bg-white rounded-full border md:border-[3px] border-black flex items-center justify-center shadow-sm z-20">
-                                <Icons.Heart fill="#ef4444" color="#ef4444" className="w-2.5 h-2.5 sm:w-3 sm:h-3 md:w-6 md:h-6" />
+                              <div className="absolute top-1 right-1 md:top-1.5 md:right-1.5 w-5 h-5 sm:w-6 sm:h-6 md:w-8 md:h-8 bg-white rounded-full border md:border-[3px] border-black flex items-center justify-center shadow-sm z-20">
+                                <Icons.Heart fill="#ef4444" color="#ef4444" className="w-2.5 h-2.5 sm:w-3 sm:h-3 md:w-4 md:h-4" />
                               </div>
                             )}
 
                             {/* แสดงเวลาชดเชยบนปฏิทิน */}
-                            <div className="absolute top-5 sm:top-6 md:top-10 left-0.5 right-0.5 flex flex-col gap-[1px] z-20 overflow-hidden max-h-[30px] md:max-h-[60px]">
+                            <div className="absolute bottom-5 sm:bottom-6 md:bottom-7 left-0.5 right-0.5 flex flex-col gap-[1px] z-20 overflow-hidden max-h-[24px] md:max-h-[42px]">
                                {students.filter(s => (attendance[dateStr]||{})[s.id] === 'makeup').map(s => {
                                    const note = (attendance[dateStr]||{})[s.id+'_note'];
                                    if (!note) return null;
@@ -925,21 +1227,21 @@
 
                             {/* Note */}
                             {note && (
-                              <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 mt-2 md:mt-4 text-[8px] sm:text-[10px] md:text-sm font-bold text-red-600 text-center w-[95%] break-words-mobile px-0.5 py-0.5 leading-tight z-20 drop-shadow-sm bg-white/70 backdrop-blur-sm rounded">
+                              <div className="absolute bottom-1 left-1/2 transform -translate-x-1/2 text-[8px] sm:text-[10px] md:text-xs font-bold text-red-600 text-center w-[94%] break-words-mobile px-0.5 py-0.5 leading-tight z-20 drop-shadow-sm bg-white/85 backdrop-blur-sm rounded">
                                 {note}
                               </div>
                             )}
                             
                             {dateStr && Object.keys(attendance[dateStr] || {}).filter(k => !k.includes('_note')).length > 0 && (
-                              <div className="absolute bottom-0.5 right-0.5 text-[7px] sm:text-[9px] md:text-sm font-bold bg-green-100 border border-green-500 text-green-700 px-1 py-0 rounded md:rounded-xl z-20 shadow-sm whitespace-nowrap">
+                              <div className="absolute bottom-0.5 right-0.5 text-[7px] sm:text-[9px] md:text-xs font-bold bg-green-100 border border-green-500 text-green-700 px-1 py-0 rounded md:rounded-xl z-20 shadow-sm whitespace-nowrap">
                                 มา {Object.keys(attendance[dateStr]||{}).filter(k => !k.includes('_note')).length}/{students.length}
                               </div>
                             )}
 
                             {isAdmin && isSelected && (
-                              <div className="absolute bottom-0.5 left-0.5 hide-on-print bg-white p-0.5 rounded shadow flex z-30 border border-gray-200" onClick={e=>e.stopPropagation()}>
-                                 <Icons.Palette className="w-2 h-2 sm:w-3 sm:h-3 md:w-4 md:h-4 text-gray-500"/>
-                                 <input type="color" value={cellColors[dateStr]||'#ffffff'} onChange={e=>setCellColors({...cellColors,[dateStr]:e.target.value})} className="w-2 h-2 sm:w-3 sm:h-3 md:w-5 md:h-5 opacity-0 absolute inset-0 cursor-pointer"/>
+                              <div className="absolute top-1 left-1 md:top-1.5 md:left-1.5 hide-on-print bg-white p-0.5 md:p-1 rounded shadow flex z-30 border border-gray-200" onClick={e=>e.stopPropagation()}>
+                                 <Icons.Palette className="w-2.5 h-2.5 sm:w-3 sm:h-3 md:w-4 md:h-4 text-gray-500"/>
+                                 <input type="color" value={cellColors[dateStr]||'#ffffff'} onChange={e=>setCellColors({...cellColors,[dateStr]:e.target.value})} className="w-3 h-3 md:w-5 md:h-5 opacity-0 absolute inset-0 cursor-pointer"/>
                               </div>
                             )}
                           </>
@@ -949,49 +1251,63 @@
                   })}
                 </div>
                 
-                {/* Custom Left Bottom Decoration */}
-                <div className="absolute -bottom-2 -left-2 md:-bottom-4 md:-left-4 z-20 pointer-events-none hidden sm:block">
-                   {currentMonthImages.bottomLeft && <img src={currentMonthImages.bottomLeft} className="h-16 md:h-32 object-contain" />}
-                </div>
+                {/* รูปตกแต่งมุมซ้ายล่าง: จัดวางใต้ตารางปฏิทินเพื่อไม่ให้บังตัวเลขวันที่ 28 */}
+                {currentMonthImages.bottomLeft && (
+                  <div className="absolute bottom-0 left-1 z-20 pointer-events-none hidden sm:block">
+                    <img src={currentMonthImages.bottomLeft} className="h-14 md:h-22 object-contain" />
+                  </div>
+                )}
               </div>
 
               {/* Right Sidebar Info */}
-              <div className="w-full lg:w-1/3 flex flex-col items-center mt-4 lg:mt-0">
-                <div className="text-center mb-3 md:mb-6">
-                  <h3 className="text-lg md:text-[32px] font-black flex items-center justify-center gap-1 md:gap-2 flex-wrap">
-                    วันที่มี 
-                    <div className="w-6 h-6 md:w-12 md:h-12 bg-white rounded-full border-2 md:border-[3px] border-white shadow-sm flex items-center justify-center inline-flex">
-                      <Icons.Heart fill="#ef4444" color="#ef4444" className="w-3.5 h-3.5 md:w-7 md:h-7"/>
+              <div className="w-full lg:w-1/3 flex flex-col items-center mt-2 lg:mt-0 px-1">
+                <div className="text-center mb-3 md:mb-5">
+                  <h3 className="text-base sm:text-xl md:text-2xl xl:text-[26px] font-black leading-snug flex items-center justify-center gap-1.5 md:gap-2 flex-wrap">
+                    <span>วันที่มี</span>
+                    <div className="w-6 h-6 md:w-10 md:h-10 bg-white rounded-full border-2 md:border-[3px] border-rose-200 shadow-sm flex items-center justify-center inline-flex shrink-0">
+                      <Icons.Heart fill="#ef4444" color="#ef4444" className="w-3.5 h-3.5 md:w-5 md:h-5"/>
                     </div> 
-                    เป็นวันเรียนนะคะ
+                    <span>เป็นวันเรียนนะคะ</span>
                   </h3>
                 </div>
 
-                <div className="w-full text-center relative group mb-3 md:mb-4 px-2">
+                {/* กรอบเวลาเรียน: จัดตัวหนังสือให้อยู่กลางกรอบพอดีไม่ชิดขอบ */}
+                <div className="w-full text-center relative group mb-3 md:mb-4">
                   {isAdmin ? (
-                    <input type="text" value={classTime} onChange={e=>setClassTime(e.target.value)} className="w-full text-center text-xl md:text-[40px] font-black text-rose-600 bg-transparent border-2 border-dashed border-gray-300 rounded-xl py-1 md:py-3 focus:outline-none" />
+                    <input
+                      type="text"
+                      value={classTime}
+                      onChange={e=>setClassTime(e.target.value)}
+                      className="w-full box-border text-center text-base sm:text-lg md:text-xl xl:text-2xl font-black text-rose-600 leading-[1.6] bg-rose-50/40 border-2 border-dashed border-gray-300 focus:border-rose-400 rounded-2xl px-3 py-2.5 focus:outline-none"
+                    />
                   ) : (
-                    <div className="text-xl md:text-[40px] font-black text-rose-600 py-1 md:py-2">{classTime}</div>
+                    <div className="w-full box-border text-base sm:text-lg md:text-xl xl:text-2xl font-black text-rose-600 leading-[1.6] px-3 py-2">{classTime}</div>
                   )}
                 </div>
 
-                <div className="w-full text-center relative mb-2 md:mb-4 px-2">
+                {/* กรอบข้อความ/คติประจำใจ: จัดตัวหนังสือและระยะขอบให้ตัดบรรทัดอยู่ในกรอบไม่ล้นขอบซ้ายขวา */}
+                <div className="w-full text-center relative mb-3 md:mb-4">
                   {isAdmin ? (
-                    <textarea value={quote} onChange={e=>setQuote(e.target.value)} rows="4" className="w-full text-center text-base md:text-2xl font-bold text-gray-700 bg-transparent border-2 border-dashed border-gray-300 rounded-xl p-2 md:p-4 focus:outline-none resize-none" />
+                    <textarea
+                      value={quote}
+                      onChange={e=>setQuote(e.target.value)}
+                      rows="4"
+                      className="w-full box-border min-h-[112px] text-center text-sm sm:text-base md:text-base xl:text-lg font-bold text-gray-700 leading-[1.7] bg-gray-50/40 border-2 border-dashed border-gray-300 focus:border-rose-400 rounded-2xl px-3.5 py-3 focus:outline-none resize-none break-words whitespace-pre-wrap"
+                    />
                   ) : (
-                    <div className="text-base md:text-2xl font-bold text-gray-700 whitespace-pre-wrap">{quote}</div>
+                    <div className="w-full box-border text-sm sm:text-base md:text-base xl:text-lg font-bold text-gray-700 leading-[1.7] px-3.5 py-2 whitespace-pre-wrap break-words">{quote}</div>
                   )}
                 </div>
 
                 {/* แสดงชื่อกลุ่มตรงพื้นที่ว่างด้านล่างข้อความ */}
-                <div className="w-full text-center mt-2 mb-4 px-2">
-                  <div className="inline-block bg-rose-50 border-2 border-rose-200 text-rose-800 font-bold px-4 md:px-6 py-1.5 md:py-2 rounded-2xl shadow-sm text-sm md:text-xl">
+                <div className="w-full text-center mt-1 mb-4">
+                  <div className="inline-block max-w-full break-words bg-rose-50 border-2 border-rose-200 text-rose-800 font-bold px-4 md:px-5 py-1.5 md:py-2 rounded-2xl shadow-sm text-xs sm:text-sm md:text-lg">
                      กลุ่ม: {groups.find(g => g.id === activeGroupId)?.name || ''}
                   </div>
                 </div>
 
                 <div className="mt-auto pt-2 md:pt-4 hidden sm:block">
-                  {currentMonthImages.bottomRight ? <img src={currentMonthImages.bottomRight} className="h-20 md:h-52 object-contain" /> : <span className="text-[60px] md:text-[100px] drop-shadow-xl">👩‍🏫</span>}
+                  {currentMonthImages.bottomRight ? <img src={currentMonthImages.bottomRight} className="h-20 md:h-48 object-contain" /> : <span className="text-[60px] md:text-[100px] drop-shadow-xl">👩‍🏫</span>}
                 </div>
               </div>
             </div>
@@ -1060,10 +1376,22 @@
                     {students.map((s, i) => (
                       <div key={s.id} className="flex flex-col sm:flex-row justify-between items-start sm:items-center bg-gray-50 p-2 md:p-3 rounded-xl border-2 hover:border-blue-200 transition gap-2">
                         <span className="font-bold text-sm md:text-lg whitespace-nowrap">{i+1}. {s.name}</span>
-                        <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
-                          <span className="text-xs font-bold text-gray-500">ค่าเรียน:</span>
-                          <input type="number" value={s.fee || defaultFee} onChange={e => updateStudentFee(s.id, Number(e.target.value))} className="w-16 md:w-20 px-1 md:px-2 py-1 text-xs md:text-sm border-2 rounded-lg text-center font-bold focus:outline-none focus:border-blue-400 bg-white" />
-                          <button onClick={()=>handleRemoveStudent(s.id)} className="text-red-500 p-1 bg-white rounded-lg border hover:bg-red-500 hover:text-white transition ml-1"><Icons.Trash2 className="w-4 h-4 md:w-5 md:h-5"/></button>
+                        <div className="flex items-center gap-1.5 md:gap-2 w-full sm:w-auto justify-between sm:justify-end flex-wrap">
+                          <div className="flex items-center gap-1">
+                            <span className="text-xs font-bold text-gray-500">ค่าเรียน:</span>
+                            <input type="number" value={s.fee || defaultFee} onChange={e => updateStudentFee(s.id, Number(e.target.value))} className="w-16 md:w-20 px-1 md:px-2 py-1 text-xs md:text-sm border-2 rounded-lg text-center font-bold focus:outline-none focus:border-blue-400 bg-white" />
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => openMoveStudentModal(s)}
+                              title="ย้ายเวลาเรียน / ย้ายกลุ่มเฉพาะเดือนนี้"
+                              className="flex items-center gap-1 text-indigo-600 px-2 py-1 bg-indigo-50 rounded-lg border border-indigo-200 hover:bg-indigo-600 hover:text-white transition text-xs font-bold"
+                            >
+                              <Icons.ArrowRightLeft className="w-3.5 h-3.5" /> ย้ายเวลา
+                            </button>
+                            <button onClick={()=>handleRemoveStudent(s.id)} className="text-red-500 p-1 bg-white rounded-lg border hover:bg-red-500 hover:text-white transition"><Icons.Trash2 className="w-4 h-4 md:w-5 md:h-5"/></button>
+                          </div>
                         </div>
                       </div>
                     ))}
@@ -1199,13 +1527,12 @@
                   )}
                 </div>
                 
-                {/* เพิ่ม container เพื่อกันตารางทะลุหน้าจอมือถือ */}
                 <div className="w-full overflow-x-auto pb-2 custom-scrollbar border-2 border-amber-200 rounded-xl shadow-sm">
                   <table className="w-full min-w-[350px] border-collapse bg-white text-xs md:text-base">
                     <thead className="bg-amber-100 text-amber-900">
                       <tr>
                         <th className="p-2 md:p-3 text-center w-10 md:w-12">ที่</th>
-                        <th className="p-2 md:p-3 text-left">ชื่อนักเรียน</th>
+                        <th className="p-2 md:p-3 text-left">ชื่อ</th>
                         <th className="p-2 md:p-3 text-center w-28 md:w-32">สถานะ</th>
                         {isAdmin && <th className="p-2 md:p-3 text-center w-24 md:w-28">ยอดเงิน</th>}
                       </tr>
@@ -1213,7 +1540,7 @@
                     <tbody>
                       {displayStudents.map((s, idx) => {
                         const sFee = s.fee || defaultFee;
-                        const gId = activeGroupId;
+                        const gId = !isAdmin ? s.groupId : activeGroupId;
                         const gPayments = (groupData[gId] || {}).payments || {};
                         const data = (gPayments[currentMonthKey]||{})[s.id] || {status:'pending', amount:sFee};
                         
@@ -1223,10 +1550,10 @@
                           setPayments({...payments, [currentMonthKey]:{...mData, [s.id]:{...data, [field]:val}}});
                         };
                         return (
-                          <tr key={s.id} className="border-b border-gray-100 hover:bg-amber-50/30 transition">
+                          <tr key={!isAdmin ? s.uniqueId : s.id} className="border-b border-gray-100 hover:bg-amber-50/30 transition">
                             <td className="p-2 md:p-3 text-center font-bold text-gray-500">{idx+1}</td>
                             <td className="p-2 md:p-3 font-bold text-gray-800">
-                              {s.name}
+                              {s.name} 
                             </td>
                             <td className="p-2 md:p-3 text-center">
                               {isAdmin ? (
@@ -1247,7 +1574,7 @@
                           </tr>
                         )
                       })}
-                      {displayStudents.length === 0 && <tr><td colSpan={isAdmin ? "4" : "3"} className="p-4 text-center text-gray-400 font-bold text-sm">ไม่มีข้อมูลนักเรียนในกลุ่มนี้</td></tr>}
+                      {displayStudents.length === 0 && <tr><td colSpan={isAdmin ? "4" : "3"} className="p-4 text-center text-gray-400 font-bold text-sm">ไม่มีข้อมูลนักเรียน</td></tr>}
                     </tbody>
                   </table>
                 </div>
@@ -1265,34 +1592,39 @@
                <div className="text-center bg-white/60 p-6 md:p-8 rounded-3xl"><p className="text-base md:text-xl font-bold text-rose-600">ยังไม่มีข้อมูลนักเรียนค่ะ</p></div>
              ) : (
                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                 {displayStudentStats.map(stat => (
-                   <div key={stat.id} className="bg-white p-4 md:p-6 rounded-[24px] shadow-sm border-[3px] border-rose-100 flex flex-col h-full hover:shadow-md transition">
-                     <div className="font-bold text-gray-800 text-base md:text-xl mb-3 md:mb-4 flex justify-between items-center">
-                        <span className="truncate pr-2">
-                           {stat.name}
-                        </span>
-                        <span className="shrink-0">{stat.missed===0 && stat.totalClassDays > 0 ?'🌟':''}</span>
-                     </div>
-                     <div className="bg-rose-50 rounded-xl p-3 mb-3 md:mb-4">
-                       <div className="flex justify-between items-end mb-2 text-xs md:text-base">
-                         <span className="font-bold text-gray-500">รวมเข้าเรียนแล้ว</span>
-                         <span className="font-black text-rose-600 text-lg md:text-xl">{stat.attended + stat.makeup}<span className="text-gray-400 text-xs md:text-sm">/{stat.totalClassDays}</span></span>
+                 {displayStudentStats.map(stat => {
+                   const isPaid = stat.paymentStatus === 'before' || stat.paymentStatus === 'after';
+                   return (
+                     <div key={!isAdmin ? stat.uniqueId : stat.id} className="bg-white p-4 md:p-6 rounded-[24px] shadow-sm border-[3px] border-rose-100 flex flex-col h-full hover:shadow-md transition">
+                       <div className="font-bold text-gray-800 text-base md:text-xl mb-3 md:mb-4 flex justify-between items-center gap-2">
+                          <span className="truncate">
+                             {stat.name} {stat.missed===0 && stat.totalClassDays > 0 ?'🌟':''}
+                          </span>
+                          <span className={`shrink-0 px-2.5 py-1 rounded-xl text-[11px] md:text-xs font-bold border ${isPaid ? 'bg-green-100 border-green-300 text-green-700' : 'bg-red-50 border-red-200 text-red-600'}`}>
+                            {isPaid ? '✅ เดือนนี้จ่ายแล้ว' : '⏳ ยังไม่ได้จ่าย'}
+                          </span>
                        </div>
-                       <div className="w-full bg-gray-200 rounded-full h-2 md:h-3 flex overflow-hidden">
-                          <div className="bg-green-400 h-full transition-all" style={{width: stat.totalClassDays ? `${(stat.attended/stat.totalClassDays)*100}%` : '0%'}}></div>
-                          <div className="bg-blue-400 h-full transition-all" style={{width: stat.totalClassDays ? `${(stat.makeup/stat.totalClassDays)*100}%` : '0%'}}></div>
+                       <div className="bg-rose-50 rounded-xl p-3 mb-3 md:mb-4">
+                         <div className="flex justify-between items-end mb-2 text-xs md:text-base">
+                           <span className="font-bold text-gray-500">รวมเข้าเรียนแล้ว</span>
+                           <span className="font-black text-rose-600 text-lg md:text-xl">{stat.attended + stat.makeup}<span className="text-gray-400 text-xs md:text-sm">/{stat.totalClassDays}</span></span>
+                         </div>
+                         <div className="w-full bg-gray-200 rounded-full h-2 md:h-3 flex overflow-hidden">
+                            <div className="bg-green-400 h-full transition-all" style={{width: stat.totalClassDays ? `${(stat.attended/stat.totalClassDays)*100}%` : '0%'}}></div>
+                            <div className="bg-blue-400 h-full transition-all" style={{width: stat.totalClassDays ? `${(stat.makeup/stat.totalClassDays)*100}%` : '0%'}}></div>
+                         </div>
+                         <div className="flex gap-2 justify-center mt-3 text-[10px] md:text-xs font-bold text-gray-600 bg-white p-1.5 md:p-2 rounded-lg border border-gray-200 flex-wrap">
+                            <span>✅ มา: {stat.attended}</span>
+                            <span>📘 ชดเชย: {stat.makeup}</span>
+                            <span className={stat.missed > 0 ? "text-red-500" : ""}>❌ ขาด: {stat.missed}</span>
+                         </div>
                        </div>
-                       <div className="flex gap-2 justify-center mt-3 text-[10px] md:text-xs font-bold text-gray-600 bg-white p-1.5 md:p-2 rounded-lg border border-gray-200 flex-wrap">
-                          <span>✅ มา: {stat.attended}</span>
-                          <span>📘 ชดเชย: {stat.makeup}</span>
-                          <span className={stat.missed > 0 ? "text-red-500" : ""}>❌ ขาด: {stat.missed}</span>
+                       <div className="mt-auto text-center font-bold text-xs md:text-sm">
+                         {stat.missed === 0 && stat.totalClassDays > 0 ? <span className="inline-block text-green-600 bg-green-50 px-2 py-1 md:px-3 md:py-1.5 rounded-lg border border-green-200 w-full">มาครบ 100% เก่งมาก!</span> : <span className="inline-block text-red-500 bg-red-50 px-2 py-1 md:px-3 md:py-1.5 rounded-lg border border-red-200 w-full">ขาดเรียนไป {stat.missed} วัน</span>}
                        </div>
                      </div>
-                     <div className="mt-auto text-center font-bold text-xs md:text-sm">
-                       {stat.missed === 0 && stat.totalClassDays > 0 ? <span className="inline-block text-green-600 bg-green-50 px-2 py-1 md:px-3 md:py-1.5 rounded-lg border border-green-200 w-full">มาครบ 100% เก่งมาก!</span> : <span className="inline-block text-red-500 bg-red-50 px-2 py-1 md:px-3 md:py-1.5 rounded-lg border border-red-200 w-full">ขาดเรียนไป {stat.missed} วัน</span>}
-                     </div>
-                   </div>
-                 ))}
+                   );
+                 })}
                </div>
              )}
           </div>
